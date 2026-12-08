@@ -34,9 +34,9 @@ I work where engineering, product thinking and entrepreneurship meet: turning co
 - **How to Reach Problem-Solution Fit? AI-Powered Build-Measure-Learn Loops**
   Bachelor's thesis · Free University of Bozen-Bolzano
 
-## Public projects
+## Projects
 
-- [apartment-booking-cli](https://github.com/SebastianoDruda/apartment-booking-cli): a tested booking system with a CLI, a Flask API, a web client and RabbitMQ microservices, built for a CI/CD course.
+- [Coval](https://coval.sebastianodruda.it): business software built for each small business. An AI conversation assembles the workspace from ready-made apps, and you keep shaping it by asking. A research project I work on with Daniel Planötscher.
 - [open-data-hub-project](https://github.com/SebastianoDruda/open-data-hub-project): a pluggable table component for Open Data Hub data, with column formatters chosen by configuration or suggested by an LLM.
 
 Most of my client and product work lives in private repositories.
