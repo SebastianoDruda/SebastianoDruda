@@ -1,5 +1,9 @@
 # Sebastiano Druda
 
+<p align="center">
+  <a href="https://www.sebastianodruda.it"><img src="assets/matrix.svg" width="840" alt="My face, pixelated in matrix green, spinning in front of falling code"></a>
+</p>
+
 **Software engineer and product builder.** I build software, products and systems, and write about what I learn along the way.
 
 I work where engineering, product thinking and entrepreneurship meet: turning complex problems into intuitive digital experiences, connecting fragmented systems and turning ideas into working products, with a particular focus on AI and intelligent automation.
