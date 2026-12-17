@@ -27,7 +27,9 @@ SHOULDER = [(975, 1010)] + bezier((975, 1010), (1060, 1040), (1150, 1050), (1205
     (1205, 1080), (1262, 1112), (1290, 1180), (1292, 1310))
 
 SILHOUETTE = [
-    (560, 165), (700, 140), (860, 150), (1010, 195), (1095, 290), (1110, 430), (1105, 600),
+    # hair, traced on the photo
+    (545, 245), (575, 200), (610, 175), (660, 160), (720, 155), (800, 165), (870, 180),
+    (930, 198), (990, 222), (1040, 255), (1075, 295), (1098, 345), (1110, 430), (1105, 600),
     (1130, 610), (1135, 700), (1100, 790), (1045, 810), (990, 900), (965, 960), (975, 1010),
     # right shoulder: out along the collar, then a round curve down to the bottom edge
     *SHOULDER,
@@ -35,30 +37,34 @@ SILHOUETTE = [
     # left shoulder: runs out past the left edge of the crop, into the card border
     (0, 1637), (0, 1160), (180, 1070),
     (380, 960), (520, 880), (560, 850), (515, 760), (500, 680), (450, 640), (445, 590),
-    (500, 560), (510, 430), (525, 300),
+    (500, 560), (510, 430), (522, 360), (530, 300),
 ]
 CROP = (290, 120, 1310, 1300)
-CELLS_X = 78                 # braille cells across; each cell is 2 x 4 dots
-DOT = 3.0                    # distance between dots
+DOT = 2.8                    # distance between dot centres
+ART_TARGET_W = 468           # width of the portrait on the card
 
 base = Image.open(src).convert("L")
 mask = Image.new("L", base.size, 0)
 ImageDraw.Draw(mask).polygon(SILHOUETTE, fill=255)
 mask, im = mask.crop(CROP), base.crop(CROP)
-im = ImageOps.equalize(im, mask=mask)                     # contrast from the face, not the backdrop
-im = im.filter(ImageFilter.UnsharpMask(radius=4, percent=120, threshold=2))
+# stretch the contrast on the person only (1st to 99.5th percentile), then sharpen
+hist, total, acc, lo, hi = im.histogram(mask), mask.histogram()[255], 0, None, None
+for level, count in enumerate(hist):
+    acc += count
+    if lo is None and acc > total * 0.01:
+        lo = level
+    if hi is None and acc > total * 0.995:
+        hi = level
+im = im.point(lambda v: max(0, min(255, round((v - lo) * 255 / max(1, hi - lo)))))
+im = im.filter(ImageFilter.UnsharpMask(radius=3, percent=180, threshold=1))
 
-pw = CELLS_X * 2
+pw = round(ART_TARGET_W / DOT)
 ph = round(pw * im.size[1] / im.size[0])
-ph -= ph % 4
+# a soft edge hides the small errors of the hand-drawn outline around the hair
+soft = mask.filter(ImageFilter.GaussianBlur(20)).resize((pw, ph), Image.LANCZOS)
+hard = mask.resize((pw, ph), Image.LANCZOS)
 im = im.resize((pw, ph), Image.LANCZOS)
-mask = mask.resize((pw, ph), Image.LANCZOS).point(lambda v: 255 if v > 127 else 0)
-P = im.load()
-# Floyd-Steinberg dithering: light dots on the dark card, dark ink on the light one
-DOTS = {
-    "dark": Image.composite(im, Image.new("L", im.size, 0), mask).convert("1").load(),
-    "light": Image.composite(ImageOps.invert(im), Image.new("L", im.size, 0), mask).convert("1").load(),
-}
+P, SOFT, HARD = im.load(), soft.load(), hard.load()
 
 ART_W, ART_H = pw * DOT, ph * DOT
 
@@ -100,14 +106,27 @@ def f(v):
 
 
 def dot_paths(theme):
-    """Dots as zero-length round-capped strokes, split in a strong and a soft set."""
-    D = DOTS[theme]
-    out = {"hi": [], "lo": []}
+    """Halftone: one dot per grid point, its size from the tone (light dots on dark,
+    dark ink on light). Dots of one size share a path; rows use relative moves."""
+    rows = {}                                   # width -> {y: [x, ...]}
     for y in range(ph):
         for x in range(pw):
-            if D[x, y]:
-                strong = P[x, y] > 170 if theme == "dark" else P[x, y] < 85
-                out["hi" if strong else "lo"].append(f"M{f(art_x + (x + .5) * DOT)} {f(art_y + (y + .5) * DOT)}h0")
+            if HARD[x, y] < 128:
+                continue
+            v = P[x, y] / 255
+            v = v ** 1.1 if theme == "dark" else (1 - v) ** 1.5   # lighter skin on the light card
+            v *= min(1.0, SOFT[x, y] / 255 * 1.25)
+            if v < 0.07:
+                continue
+            width = round(DOT * min(0.92, 0.2 + 0.78 * v ** 0.8) / 0.15) * 0.15
+            rows.setdefault(round(width, 2), {}).setdefault(y, []).append(x)
+    out = {}
+    for width, by_row in rows.items():
+        d = []
+        for y, xs in by_row.items():
+            d.append(f"M{f(art_x + (xs[0] + .5) * DOT)} {f(art_y + (y + .5) * DOT)}h0")
+            d.extend(f"m{f((b - a) * DOT)} 0h0" for a, b in zip(xs, xs[1:]))
+        out[width] = "".join(d)
     return out
 
 # a dotted contour along the right shoulder, so the curve reads in both themes
@@ -127,6 +146,10 @@ contour_d = "".join(f"M{f(x)} {f(y)}h0" for x, y in contour)
 e = html.escape
 for name, t in THEMES.items():
     paths = dot_paths(name)
+    dots_svg = "\n".join(
+        f'<path stroke="{t["hi"] if w >= DOT * 0.45 else t["lo"]}" stroke-width="{f(w) if w % 0.1 else w}" d="{d}"/>'
+        for w, d in sorted(paths.items())
+    )
     para = "".join(
         f'<tspan x="{f(TX)}" y="{f(ty + 76 + i * LH)}">{e(line)}</tspan>' for i, line in enumerate(body)
     )
@@ -146,9 +169,8 @@ text {{ font-family: {MONO}; }}
 <defs><clipPath id="card"><rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="11.5"/></clipPath></defs>
 <rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="12" fill="{t['panel']}"/>
 <g fill="none" stroke-linecap="round" clip-path="url(#card)">
-<path stroke="{t['lo']}" stroke-width="2.1" d="{''.join(paths['lo'])}"/>
-<path stroke="{t['hi']}" stroke-width="2.3" d="{''.join(paths['hi'])}"/>
-<path stroke="{t['hi']}" stroke-width="2.3" d="{contour_d}"/>
+{dots_svg}
+<path stroke="{t['hi']}" stroke-width="1.6" d="{contour_d}"/>
 </g>
 <text class="p" x="{f(TX)}" y="{f(ty)}">sebastiano@druda:~$ cat hello.txt</text>
 <text class="hello" x="{f(TX)}" y="{f(ty + 44)}">Hello, I’m <tspan class="name">Sebastiano</tspan>.</text>
