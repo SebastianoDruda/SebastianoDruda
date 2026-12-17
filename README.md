@@ -64,6 +64,11 @@ I work where engineering, product thinking and entrepreneurship meet: turning co
 - [FiscoBud](https://fiscobud.com): a SaaS platform for Italian freelancers and small businesses, now in validation.
 - [Bundyclock](https://bundyclock.it): time and attendance for small businesses, with one-tap clock-in, offline use and payroll-ready exports.
 
+**Apps**
+
+- [ATMOS](https://atmos.sebastianodruda.it): an immersive weather explorer for iPhone, iPad and desktop. A full-screen 3D globe with live forecasts, radar, wind and snow on the real terrain.
+- [Pieno](https://pieno.sebastianodruda.it): fuel prices across Europe on a map, from official open data. Find the cheapest station nearby or along a route, see how fresh each price is and get an alert when it drops.
+
 **Personal and research**
 
 - [sebastianodruda.it](https://www.sebastianodruda.it): my portfolio, research and writing.
@@ -81,7 +86,7 @@ Most of the code behind these projects lives in private repositories.
 
 ## Toolbox
 
-Python · TypeScript · JavaScript · Java · PHP · SvelteKit · Astro · React Native & Expo · WordPress & WooCommerce · PostgreSQL · MySQL · SQLite · Supabase · Docker · GitHub Actions · Cloudflare
+Python · TypeScript · JavaScript · Java · PHP · SvelteKit · Astro · React Native & Expo · WordPress & WooCommerce · PostgreSQL & PostGIS · MapLibre GL · MySQL · SQLite · Supabase · Docker · GitHub Actions · Cloudflare
 
 ## Education
 
