@@ -1,8 +1,12 @@
 # Sebastiano Druda
 
-<p align="center">
-  <a href="https://www.sebastianodruda.it"><img src="assets/matrix.svg" width="840" alt="My face, pixelated in matrix green, spinning in front of falling code"></a>
-</p>
+<a href="https://www.sebastianodruda.it">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/dark_mode.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/light_mode.svg">
+    <img src="assets/dark_mode.svg" width="100%" alt="An ASCII portrait of me next to a neofetch-style list of my role, languages, projects and GitHub stats">
+  </picture>
+</a>
 
 **Software engineer and product builder.** I build software, products and systems, and write about what I learn along the way.
 
