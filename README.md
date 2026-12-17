@@ -16,7 +16,7 @@ I work where engineering, product thinking and entrepreneurship meet: turning co
 
 - **Sales & Partnerships Manager** at [Brop.it](https://brop.it/): custom software, AI-powered workflows and system integrations for businesses.
 - **Co-Founder & Product Manager** at [FiscoBud](https://fiscobud.com): a SaaS platform for Italian freelancers and small businesses.
-- **Web Developer & Digital Systems Specialist** at CSI Srl: B2B and B2C commerce platforms, marketplace integrations and Python automation.
+- **Web Developer & Digital Systems Specialist** at csi srl: B2B and B2C commerce platforms, marketplace integrations and Python automation.
 - **MSc in Software Engineering** at the Free University of Bozen-Bolzano.
 
 ## What I work on
@@ -40,9 +40,9 @@ I work where engineering, product thinking and entrepreneurship meet: turning co
 
 ## Projects
 
-**CSI Srl**
+**csi srl**
 
-- [CSI Srl](https://www.csisrl.online): the company website.
+- [csi srl](https://www.csisrl.online): the company website.
 - [Bastione Sangallo](https://bastionesangallo.csisrl.online): timelapse documentation of the works at the Bastione Sangallo, from two cameras, published month by month on its own.
 - [CSI Catalogue](https://catalogue.csisrl.online): a reserved area for catalogues, product sheets and marketplace listings on WooCommerce, eBay and ManoMano.
 
@@ -70,7 +70,7 @@ I work where engineering, product thinking and entrepreneurship meet: turning co
 
 **Apps**
 
-- [ATMOS](https://atmos.sebastianodruda.it): an immersive weather explorer for iPhone, iPad and desktop. A full-screen 3D globe with live forecasts, radar, wind and snow on the real terrain.
+- [atmos](https://atmos.sebastianodruda.it): an immersive weather explorer for iPhone, iPad and desktop. A full-screen 3D globe with live forecasts, radar, wind and snow on the real terrain.
 - [Pieno](https://pieno.sebastianodruda.it): fuel prices across Europe on a map, from official open data. Find the cheapest station nearby or along a route, see how fresh each price is and get an alert when it drops.
 
 **Personal and research**
