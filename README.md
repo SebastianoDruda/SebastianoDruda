@@ -4,7 +4,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/dark_mode.svg">
     <source media="(prefers-color-scheme: light)" srcset="assets/light_mode.svg">
-    <img src="assets/dark_mode.svg" width="100%" alt="An ASCII portrait of me next to a neofetch-style list of my role, languages, projects and GitHub stats">
+    <img src="assets/dark_mode.svg" width="100%" alt="A dithered dot portrait of me next to a short introduction: Hello, I’m Sebastiano.">
   </picture>
 </a>
 

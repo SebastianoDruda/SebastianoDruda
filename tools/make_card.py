@@ -1,19 +1,17 @@
-"""Build the neofetch-style profile card: an ASCII portrait on the left and
-key/value lines with dot leaders on the right, in a dark and a light version.
+"""Build the profile card: a dithered dot portrait in braille-style cells on
+the left and a short introduction on the right, in a dark and a light version.
 
 Usage: python tools/make_card.py PORTRAIT assets/  (needs Pillow)
 """
-import datetime as dt
 import html
 import sys
+import textwrap
 
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
 src, out_dir = sys.argv[1:3]
 
-# --- ASCII portrait -------------------------------------------------------
-RAMP = " .'`^\",:;Il!i~+_-?][}{1)(|/tfjrxnuvczXYUJCQLOZmwqpdbkhao*#MW&8%B@$"
-ART_COLS = 64
+# --- portrait -------------------------------------------------------------
 # head and shoulders outline in the 1576x1637 portrait: everything outside is blank
 SILHOUETTE = [
     (560, 165), (700, 140), (860, 150), (1010, 195), (1095, 290), (1110, 430), (1105, 600),
@@ -22,162 +20,107 @@ SILHOUETTE = [
     (380, 960), (520, 880), (560, 850), (515, 760), (500, 680), (450, 640), (445, 590),
     (500, 560), (510, 430), (525, 300),
 ]
-CROP = (300, 110, 1340, 1637)
+CROP = (380, 120, 1240, 1300)
+CELLS_X = 66                 # braille cells across; each cell is 2 x 4 dots
+DOT = 3.0                    # distance between dots
 
-im = Image.open(src).convert("L")
-mask = Image.new("L", im.size, 0)
+base = Image.open(src).convert("L")
+mask = Image.new("L", base.size, 0)
 ImageDraw.Draw(mask).polygon(SILHOUETTE, fill=255)
-mask = mask.filter(ImageFilter.GaussianBlur(6)).crop(CROP)
-im = ImageOps.autocontrast(im.crop(CROP), cutoff=1)
-im = im.filter(ImageFilter.UnsharpMask(radius=6, percent=160, threshold=2))
-w, h = im.size
-ART_ROWS = round(ART_COLS * h / w * 0.5)   # glyphs are about twice as tall as wide
-im = im.resize((ART_COLS, ART_ROWS), Image.LANCZOS).point(lambda v: int(255 * (v / 255) ** 1.8))
-mask = mask.resize((ART_COLS, ART_ROWS), Image.LANCZOS)
-p, m = im.load(), mask.load()
-art = []                                   # per row: [(level, text), ...]
-for y in range(ART_ROWS):
-    runs = []
-    for x in range(ART_COLS):
-        if m[x, y] < 128:
-            ch, lv = " ", 0
-        else:
-            b = p[x, y] / 255
-            ch = RAMP[min(len(RAMP) - 1, max(1, int(b * len(RAMP))))]
-            lv = 1 if b < 0.12 else 2 if b < 0.32 else 3 if b < 0.58 else 4
-        if runs and (runs[-1][0] == lv or ch == " "):
-            runs[-1][1] += ch
-        else:
-            runs.append([lv, ch])
-    art.append(runs)
+mask, im = mask.crop(CROP), base.crop(CROP)
+im = ImageOps.equalize(im, mask=mask)                     # contrast from the face, not the backdrop
+im = im.filter(ImageFilter.UnsharpMask(radius=4, percent=120, threshold=2))
 
-# --- info lines -----------------------------------------------------------
-WIDTH = 66                                  # characters per info line
+pw = CELLS_X * 2
+ph = round(pw * im.size[1] / im.size[0])
+ph -= ph % 4
+im = im.resize((pw, ph), Image.LANCZOS)
+mask = mask.resize((pw, ph), Image.LANCZOS).point(lambda v: 255 if v > 127 else 0)
+P = im.load()
+# Floyd-Steinberg dithering: light dots on the dark card, dark ink on the light one
+DOTS = {
+    "dark": Image.composite(im, Image.new("L", im.size, 0), mask).convert("1").load(),
+    "light": Image.composite(ImageOps.invert(im), Image.new("L", im.size, 0), mask).convert("1").load(),
+}
 
+ART_W, ART_H = pw * DOT, ph * DOT
 
-def uptime(since, today):
-    months = (today.year - since.year) * 12 + today.month - since.month - (today.day < since.day)
-    y, mo = divmod(months, 12)
-    return f"{y} years, {mo} month{'s' if mo != 1 else ''}"
-
-
-today = dt.date.today()
-INFO = [
-    ("head", "sebastiano@druda"),
-    ("kv", "Role", "Software Engineer, Product Builder"),
-    ("kv", "Host", "Free University of Bozen-Bolzano (MSc)"),
-    ("kv", "Kernel", "Engineering × Product × Entrepreneurship"),
-    ("kv", "Shell", "zsh + Claude Code"),
-    ("kv", "GitHub.Uptime", uptime(dt.date(2022, 11, 16), today)),
-    ("blank",),
-    ("kv", "Languages.Programming", "Python, TypeScript, Java, PHP"),
-    ("kv", "Languages.Frameworks", "SvelteKit, Astro, React Native"),
-    ("kv", "Languages.Data", "PostgreSQL, PostGIS, MySQL, SQLite"),
-    ("kv", "Languages.Real", "Italian, English"),
-    ("blank",),
-    ("kv", "Focus.Work", "AI, automation and digital systems"),
-    ("kv", "Focus.Research", "Human-AI collaboration, EASE 2026"),
-    ("section", "Now"),
-    ("kv", "Brop.it", "Sales & Partnerships Manager"),
-    ("kv", "FiscoBud", "Co-Founder & Product Manager"),
-    ("kv", "csi srl", "Web Developer & Digital Systems"),
-    ("section", "Projects"),
-    ("kv", "Apps", "atmos, Pieno, Bundyclock"),
-    ("kv", "Research", "Coval, Storyframe, BüGrü"),
-    ("kv", "Clients", "csi srl, Linea Impianti"),
-    ("section", "Contact"),
-    ("kv", "Website", "sebastianodruda.it"),
-    ("kv", "GitHub", "SebastianoDruda"),
-    ("section", "GitHub Stats"),
-    ("pair", ("Repos", "24 {Public: 2}"), ("Stars", "2")),
-    ("pair", ("Commits (last year)", "5,155"), ("Followers", "3")),
-]
-
-e = html.escape
-
-
-def kv_line(key, value, width):
-    """`. key: ....... value` as tspans, exactly `width` characters long."""
-    lead = f". {key}: "
-    dots = width - len(lead) - len(value) - 1
-    assert dots >= 2, (key, value)
-    return (f'<tspan class="d">. </tspan><tspan class="k">{e(key)}</tspan><tspan class="d">:</tspan> '
-            f'<tspan class="d">{"." * dots}</tspan> <tspan class="v">{e(value)}</tspan>')
-
-
-def rule(title, width, first=False):
-    label = title if first else f"- {title} "
-    cls = "h" if first else "s"
-    return (f'<tspan class="{cls}">{e(label)}</tspan>'
-            f'<tspan class="d">{"—" * (width - len(label) - 3)}-—-</tspan>')
-
-
-lines = []
-for item in INFO:
-    kind = item[0]
-    if kind == "head":
-        lines.append(rule(item[1] + " ", WIDTH, first=True))
-    elif kind == "section":
-        lines.append(rule(item[1], WIDTH))
-    elif kind == "blank":
-        lines.append('<tspan class="d">.</tspan>')
-    elif kind == "kv":
-        lines.append(kv_line(item[1], item[2], WIDTH))
-    elif kind == "pair":
-        left_w = 34
-        (k1, v1), (k2, v2) = item[1], item[2]
-        lines.append(kv_line(k1, v1, left_w) + '<tspan class="d"> | </tspan>'
-                     + kv_line(k2, v2, WIDTH - left_w - 3)[len('<tspan class="d">. </tspan>'):])
+# --- text -----------------------------------------------------------------
+HELLO = "Hello, I’m Sebastiano."
+ABOUT = (
+    "I thrive at the intersection of engineering, product thinking, and entrepreneurship. "
+    "I enjoy turning complex problems into intuitive digital experiences, connecting "
+    "fragmented systems, and transforming ideas into working products. My approach combines "
+    "hands-on development, analytical thinking, and a genuine curiosity for emerging "
+    "technologies, with a particular focus on AI and intelligent automation."
+)
+WRAP = 54
+body = textwrap.wrap(ABOUT, WRAP)
 
 # --- layout ---------------------------------------------------------------
-PAD = 30
-ART_FS, ART_LH, ART_CW = 10, 12, 6.02       # 10px monospace: ~6px wide glyphs
-INFO_FS, INFO_LH, INFO_CW = 14, 19.5, 8.43
-ART_W = ART_COLS * ART_CW
-INFO_X = PAD + ART_W + 34
-W = round(INFO_X + WIDTH * INFO_CW + PAD)
-INFO_H = len(lines) * INFO_LH
-H = round(max(INFO_H + 2 * PAD, ART_ROWS * ART_LH + PAD))
-art_top = H - ART_ROWS * ART_LH - 6      # the bust sits on the bottom edge
+PAD = 34
+GAP = 44
+FS, LH, CW = 15, 25, 9.03            # 15px monospace, ~0.6em per glyph
+TX = PAD + ART_W + GAP
+W = round(TX + WRAP * CW + PAD)
+H = round(ART_H + PAD * 1.4)
+art_x, art_y = PAD, H - ART_H        # the bust sits on the bottom edge
+
+block_h = 30 + 46 + len(body) * LH   # prompt, greeting, paragraph
+ty = (H - block_h) / 2 + 12
 
 THEMES = {
-    "dark": dict(bg="#161b22", border="#30363d", art="#56d364", txt="#c9d1d9", key="#7ee787",
-                 val="#a5d6ff", dot="#484f58", head="#e6edf3", cursor="#7ee787"),
-    "light": dict(bg="#f6f8fa", border="#d0d7de", art="#1a7f37", txt="#24292f", key="#1a7f37",
-                  val="#0550ae", dot="#afb8c1", head="#1f2328", cursor="#1a7f37"),
+    "dark": dict(bg="#0d1117", panel="#161b22", border="#30363d", hi="#7ee787", lo="#2ea043",
+                 txt="#c9d1d9", head="#f0f6fc", dim="#6e7681", accent="#7ee787"),
+    "light": dict(bg="#ffffff", panel="#f6f8fa", border="#d0d7de", hi="#116329", lo="#4ac26b",
+                  txt="#424a53", head="#1f2328", dim="#8c959f", accent="#1a7f37"),
 }
 MONO = 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'
 
-art_svg = "".join(
-    f'<tspan x="{PAD}" y="{art_top + (i + 1) * ART_LH:.1f}">'
-    + "".join(f'<tspan class="a{lv}">{e(txt)}</tspan>' for lv, txt in runs)
-    + "</tspan>"
-    for i, runs in enumerate(art)
-)
-info_svg = "".join(
-    f'<tspan x="{INFO_X:.1f}" y="{PAD + 12 + i * INFO_LH:.1f}">{ln}</tspan>' for i, ln in enumerate(lines)
-)
-cursor_x = INFO_X + WIDTH * INFO_CW + 4
-cursor_y = PAD + 12 + (len(lines) - 1) * INFO_LH
 
+def f(v):
+    return f"{v:.1f}".rstrip("0").rstrip(".")
+
+
+def dot_paths(theme):
+    """Dots as zero-length round-capped strokes, split in a strong and a soft set."""
+    D = DOTS[theme]
+    out = {"hi": [], "lo": []}
+    for y in range(ph):
+        for x in range(pw):
+            if D[x, y]:
+                strong = P[x, y] > 170 if theme == "dark" else P[x, y] < 85
+                out["hi" if strong else "lo"].append(f"M{f(art_x + (x + .5) * DOT)} {f(art_y + (y + .5) * DOT)}h0")
+    return out
+
+e = html.escape
 for name, t in THEMES.items():
+    paths = dot_paths(name)
+    para = "".join(
+        f'<tspan x="{f(TX)}" y="{f(ty + 76 + i * LH)}">{e(line)}</tspan>' for i, line in enumerate(body)
+    )
+    last_w = len(body[-1]) * CW
     svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" aria-labelledby="title">
-<title id="title">Sebastiano Druda: an ASCII portrait next to a neofetch-style list of role, languages, projects and GitHub stats</title>
+<title id="title">{e(HELLO)} {e(ABOUT)}</title>
 <style>
-text {{ font-family: {MONO}; white-space: pre; }}
-.art {{ font-size: {ART_FS}px; fill: {t['art']}; }}
-.a0, .a1 {{ fill-opacity: .32; }} .a2 {{ fill-opacity: .55; }} .a3 {{ fill-opacity: .8; }} .a4 {{ fill-opacity: 1; font-weight: 600; }}
-.info {{ font-size: {INFO_FS}px; fill: {t['txt']}; }}
-.k {{ fill: {t['key']}; }} .v {{ fill: {t['val']}; }} .d {{ fill: {t['dot']}; }}
-.h {{ fill: {t['head']}; font-weight: 600; }} .s {{ fill: {t['head']}; }}
-.cursor {{ fill: {t['cursor']}; animation: blink 1.1s steps(1) infinite; }}
+text {{ font-family: {MONO}; }}
+.p {{ font-size: 13px; fill: {t['dim']}; }} .p b {{ fill: {t['accent']}; }}
+.hello {{ font-size: 26px; font-weight: 700; fill: {t['head']}; }}
+.name {{ fill: {t['accent']}; }}
+.body {{ font-size: {FS}px; fill: {t['txt']}; }}
+.cursor {{ fill: {t['accent']}; animation: blink 1.1s steps(1) infinite; }}
 @keyframes blink {{ 50% {{ opacity: 0; }} }}
 @media (prefers-reduced-motion: reduce) {{ .cursor {{ animation: none; }} }}
 </style>
-<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="12" fill="{t['bg']}" stroke="{t['border']}"/>
-<text class="art" xml:space="preserve">{art_svg}</text>
-<text class="info" xml:space="preserve">{info_svg}</text>
-<rect class="cursor" x="{cursor_x:.1f}" y="{cursor_y - 12:.1f}" width="8" height="15"/>
+<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="12" fill="{t['panel']}" stroke="{t['border']}"/>
+<g fill="none" stroke-linecap="round">
+<path stroke="{t['lo']}" stroke-width="2.1" d="{''.join(paths['lo'])}"/>
+<path stroke="{t['hi']}" stroke-width="2.3" d="{''.join(paths['hi'])}"/>
+</g>
+<text class="p" x="{f(TX)}" y="{f(ty)}">sebastiano@druda:~$ cat hello.txt</text>
+<text class="hello" x="{f(TX)}" y="{f(ty + 44)}">Hello, I’m <tspan class="name">Sebastiano</tspan>.</text>
+<text class="body" xml:space="preserve">{para}</text>
+<rect class="cursor" x="{f(TX + last_w + 6)}" y="{f(ty + 76 + (len(body) - 1) * LH - 13)}" width="9" height="17"/>
 </svg>
 """
     path = f"{out_dir.rstrip('/')}/{name}_mode.svg"
